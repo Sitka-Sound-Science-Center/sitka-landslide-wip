@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - develop
+      - test/**
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    defaults:
+      run:
+        working-directory: "frontend"
+
+    steps:
+      - uses: actions/checkout@v3
+      - name: Confirm yarn commands work
+        uses: actions/setup-node@v3
+        with:
+          node-version: "16"
+      - run: yarn install --frozen-lockfile
+      - run: yarn export
+        env:
+          MESOWEST_TOKEN: ${{ secrets.MESOWEST_TOKEN }}
+      - run: yarn lint
+      - run: yarn run check-format
+
+      - name: Deploy
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./frontend/out
+          cname: staging.sitkalandslide.org
